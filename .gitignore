@@ -1,0 +1,101 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+*.egg-info/
+
+# --- Virtual Environment ---
+.venv/
+venv/
+env/
+
+# --- Testing & Coverage ---
+.coverage
+.coverage.*
+coverage/
+.pytest_cache/
+htmlcov/
+.coverage.*
+*.coverage
+.tox/
+
+# --- Node ---
+node_modules/
+.pnp
+.pnp.js
+
+# --- Build Output ---
+dist/
+build/
+.vite/
+
+# --- Environment Files ---
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# --- Logs ---
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Temporary Files ---
+*.tmp
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# --- IDE ---
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json.example
+.idea/
+*.iml
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# --- OS ---
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+*.lnk
+
+# --- Project-specific generated files ---
+*.whl
+*.pyz
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# Python virtual environment (nested)
+**/.venv/
+**/venv/
+
+# Node modules (nested)
+**/node_modules/
+
+# Frontend build
+frontend/dist/
+
+# Backend test cache
+backend/.pytest_cache/
+backend/htmlcov/
