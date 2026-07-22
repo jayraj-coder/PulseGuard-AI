@@ -31,6 +31,7 @@ export function DownloadReport({
   timestamp,
 }: DownloadReportProps) {
   const handleDownload = useCallback(() => {
+    alert("STEP 1");
     console.log("STEP 1: handleDownload called");
     try {
       console.log("STEP 2: About to call generatePDF", {
