@@ -174,6 +174,7 @@ function drawBoolList(doc: jsPDF, items: { label: string; value: unknown }[], y:
 }
 
 export function generatePDF(data: PDFReportData): void {
+  console.log("STEP 3: generatePDF entered", { severity: data.severity, hasAssessmentData: !!data.assessmentData });
   const doc = new jsPDF("p", "mm", "a4")
   const sevNum = getSeverityNumber(data.severity)
   const sevContent = getSeverityContent(data.severity)
@@ -442,5 +443,7 @@ export function generatePDF(data: PDFReportData): void {
     addFooter(doc, i)
   }
 
+  console.log("STEP 5: PDF generation complete, calling doc.save()");
   doc.save(`PulseGuard_AI_Report_${data.assessmentId}.pdf`)
+  console.log("STEP 6: doc.save() completed");
 }

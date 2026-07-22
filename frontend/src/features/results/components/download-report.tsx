@@ -31,7 +31,19 @@ export function DownloadReport({
   timestamp,
 }: DownloadReportProps) {
   const handleDownload = useCallback(() => {
+    console.log("STEP 1: handleDownload called");
     try {
+      console.log("STEP 2: About to call generatePDF", {
+        severity: severity || "NORMAL",
+        overallAssessment: overallAssessment || null,
+        immediateConcernsLength: immediateConcerns?.length,
+        recommendedActionsLength: recommendedActions?.length,
+        possibleRisksLength: possibleRisks?.length,
+        informationNeededLength: informationNeeded?.length,
+        hasAssessmentData: !!assessmentData,
+        assessmentId,
+        timestamp,
+      });
       generatePDF({
         severity: severity || "NORMAL",
         overallAssessment: overallAssessment || null,
@@ -43,9 +55,10 @@ export function DownloadReport({
         assessmentId,
         timestamp,
       })
+      console.log("STEP 2b: generatePDF returned successfully");
       toast.success("Report downloaded successfully.")
     } catch (err) {
-      console.error("PDF Generation Error:", err)
+      console.error("STEP 4: PDF Generation Error", err)
       toast.error("Unable to generate report.")
     }
   }, [severity, overallAssessment, immediateConcerns, recommendedActions, possibleRisks, informationNeeded, assessmentData, assessmentId, timestamp])
