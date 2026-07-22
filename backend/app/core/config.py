@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     PRODUCTION_FRONTEND_URL: str = ""
 
     OPENROUTER_API_KEY: str = ""
+    OPENROUTER_MODEL: str = "openai/gpt-4o-mini"
 
     SUPABASE_URL: str = ""
 

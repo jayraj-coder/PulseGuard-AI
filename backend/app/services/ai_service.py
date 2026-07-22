@@ -160,7 +160,7 @@ async def call_ai_assessment(assessment: AssessmentRequest, severity_name: str =
                     "X-Title": "PulseGuard AI",
                 },
                 json={
-                    "model": "openai/gpt-4o-mini",
+                    "model": settings.OPENROUTER_MODEL,
                     "messages": [{"role": "user", "content": prompt}],
                     "temperature": 0.3,
                     "max_tokens": 1024,
