@@ -88,7 +88,7 @@ function fitCard(d:jsPDF,y:number,h:number):number{
 
 function savePageNums(d:jsPDF){
   const t=d.getNumberOfPages()
-  for(let i=1;i<=t;i++){d.setPage(i);sm(d);d.text("Page "+i+" of "+t,PAGE_W-MR,PAGE_H-10,{align:"right"})}
+  for(let i=1;i<=t;i++){d.setPage(i);d.setFont(FONT,"normal");d.setFontSize(7);d.setTextColor(145,145,155);d.text("Page "+i+" of "+t,PAGE_W-MR,PAGE_H-12,{align:"right"})}
 }
 
 function drawCard(d:jsPDF,y:number,h:number,bg:[number,number,number],bdr:[number,number,number]){
