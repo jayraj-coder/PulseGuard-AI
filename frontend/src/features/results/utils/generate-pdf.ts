@@ -14,489 +14,257 @@ interface PDFReportData {
   timestamp: string
 }
 
-const SEVERITY_COLORS: Record<string, [number, number, number]> = {
-  NORMAL: [52, 211, 153],
-  LOW: [251, 191, 36],
-  MEDIUM: [251, 146, 60],
-  HIGH: [248, 113, 113],
-  CRITICAL: [251, 113, 133],
+function writeLine(doc: jsPDF, text: string, y: number, size = 10): number {
+  if (y > 270) { doc.addPage(); y = 20 }
+  doc.setFontSize(size)
+  doc.text(text, 15, y)
+  return y + size * 0.35 + 2
 }
 
-const PAGE_WIDTH = 210
-const PAGE_HEIGHT = 297
-const MARGIN = 20
-const CONTENT_WIDTH = PAGE_WIDTH - MARGIN * 2
-const FONT_SIZE = 9
-
-function addFooter(doc: jsPDF, pageNum: number) {
-  const y = PAGE_HEIGHT - 15
-  doc.setFontSize(7)
-  doc.setTextColor(180, 180, 180)
-  doc.text(
-    "PulseGuard AI \u2014 AI-Powered Emergency Decision Support Platform",
-    MARGIN,
-    y
-  )
-  doc.text(
-    `Page ${pageNum}`,
-    PAGE_WIDTH - MARGIN,
-    y,
-    { align: "right" }
-  )
-  doc.setDrawColor(220, 220, 220)
-  doc.line(MARGIN, y - 3, PAGE_WIDTH - MARGIN, y - 3)
-}
-
-function checkPageBreak(doc: jsPDF, y: number, _margin = 25): number {
-  if (y > PAGE_HEIGHT - 30) {
-    addFooter(doc, doc.getNumberOfPages())
-    doc.addPage()
-    return MARGIN
+function writeMulti(doc: jsPDF, label: string, items: string[] | null | undefined, y: number): number {
+  y = writeLine(doc, label, y, 11)
+  if (!items || items.length === 0) {
+    y = writeLine(doc, "  None reported", y, 9)
+    return y
   }
-  return y
-}
-
-function wrapText(doc: jsPDF, text: string, x: number, y: number, maxWidth: number, lineHeight: number): number {
-  const lines = doc.splitTextToSize(text, maxWidth)
-  for (const line of lines) {
-    if (y > PAGE_HEIGHT - 30) {
-      addFooter(doc, doc.getNumberOfPages())
-      doc.addPage()
-      y = MARGIN
-    }
-    doc.text(line, x, y)
-    y += lineHeight
-  }
-  return y
-}
-
-function drawSectionTitle(doc: jsPDF, title: string, y: number): number {
-  y = checkPageBreak(doc, y, 10)
-  doc.setFontSize(12)
-  doc.setTextColor(50, 50, 60)
-  doc.setFont("helvetica", "bold")
-  doc.text(title, MARGIN, y)
-  y += 3
-  doc.setDrawColor(70, 130, 210)
-  doc.setLineWidth(0.5)
-  doc.line(MARGIN, y, MARGIN + 40, y)
-  y += 8
-  return y
-}
-
-function drawBulletList(doc: jsPDF, items: string[], y: number, maxWidth: number): number {
-  doc.setFont("helvetica", "normal")
-  doc.setFontSize(FONT_SIZE)
-  doc.setTextColor(80, 80, 90)
   for (const item of items) {
-    y = checkPageBreak(doc, y)
-    const bullet = "\u2022 "
-    const text = bullet + item
-    const lines = doc.splitTextToSize(text, maxWidth)
-    for (const line of lines) {
-      if (y > PAGE_HEIGHT - 30) {
-        addFooter(doc, doc.getNumberOfPages())
-        doc.addPage()
-        y = MARGIN
-      }
-      doc.text(line, MARGIN, y)
-      y += 5.5
-    }
-  }
-  return y
-}
-
-function drawNumberedList(doc: jsPDF, items: string[], y: number, maxWidth: number): number {
-  doc.setFont("helvetica", "normal")
-  doc.setFontSize(FONT_SIZE)
-  doc.setTextColor(80, 80, 90)
-  items.forEach((item, i) => {
-    y = checkPageBreak(doc, y)
-    const text = `${i + 1}. ${item}`
-    const lines = doc.splitTextToSize(text, maxWidth)
-    for (const line of lines) {
-      if (y > PAGE_HEIGHT - 30) {
-        addFooter(doc, doc.getNumberOfPages())
-        doc.addPage()
-        y = MARGIN
-      }
-      doc.text(line, MARGIN, y)
-      y += 5.5
-    }
-  })
-  return y
-}
-
-function drawFieldRow(doc: jsPDF, label: string, value: string, y: number): number {
-  y = checkPageBreak(doc, y)
-  doc.setFont("helvetica", "bold")
-  doc.setFontSize(FONT_SIZE)
-  doc.setTextColor(60, 60, 70)
-  const labelWidth = doc.getTextWidth(label)
-  doc.text(label, MARGIN, y)
-  doc.setFont("helvetica", "normal")
-  doc.setTextColor(100, 100, 110)
-  const valueX = MARGIN + labelWidth + 4
-  const remainingWidth = CONTENT_WIDTH - labelWidth - 4
-  if (remainingWidth > 10) {
-    const lines = doc.splitTextToSize(value, remainingWidth)
-    doc.text(lines, valueX, y)
-    y += lines.length * 5 + 1
-  } else {
+    if (y > 260) { doc.addPage(); y = 20 }
+    doc.setFontSize(9)
+    doc.text("\u2022 " + item, 20, y)
     y += 5
-    const lines = doc.splitTextToSize(value, CONTENT_WIDTH)
-    doc.text(lines, MARGIN, y)
-    y += lines.length * 5 + 1
   }
-  return y
-}
-
-function drawBoolList(doc: jsPDF, items: { label: string; value: unknown }[], y: number): number {
-  const selected = items.filter((i) => i.value)
-  if (selected.length === 0) {
-    y = checkPageBreak(doc, y)
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(FONT_SIZE)
-    doc.setTextColor(150, 150, 160)
-    doc.text("None reported", MARGIN, y)
-    y += 6
-  } else {
-    for (const item of selected) {
-      y = checkPageBreak(doc, y)
-      doc.setFont("helvetica", "normal")
-      doc.setFontSize(FONT_SIZE)
-      doc.setTextColor(80, 80, 90)
-      doc.text("\u2022 " + item.label, MARGIN, y)
-      y += 5
-    }
-  }
-  return y
+  return y + 2
 }
 
 export function generatePDF(data: PDFReportData): void {
-  console.log("STEP 3: generatePDF entered", { severity: data.severity, hasAssessmentData: !!data.assessmentData })
+  const doc = new jsPDF()
+  let y = 20
 
-  // SECTION 1 — Document creation
-  let doc_: jsPDF
-  try {
-    doc_ = new jsPDF("p", "mm", "a4")
-    console.log("SECTION 1 PASS: Document created")
-  } catch (err) {
-    throw new Error("FAILED: Document creation - " + String(err))
-  }
-  const doc = doc_
+  // Title
+  doc.setFontSize(16)
+  doc.text("PulseGuard AI", 15, y); y += 8
+  doc.setFontSize(11)
+  doc.text("Assessment Report", 15, y); y += 6
+  doc.setFontSize(8)
+  doc.text("ID: " + data.assessmentId, 15, y); y += 4
+  doc.text("Date: " + data.timestamp, 15, y); y += 4
+  doc.text("Generated: " + new Date().toLocaleString(), 15, y); y += 8
 
-  const sevNum = getSeverityNumber(data.severity)
+  doc.setDrawColor(0, 0, 0)
+  doc.line(15, y, 195, y); y += 6
+
+  // Severity
   const sevContent = getSeverityContent(data.severity)
-  const color = SEVERITY_COLORS[data.severity] || [100, 100, 110]
+  const sevNum = getSeverityNumber(data.severity)
+  y = writeLine(doc, "Severity: " + sevContent.label.toUpperCase() + " (" + sevNum + "/4)", y, 12)
+  y = writeLine(doc, "  " + sevContent.description, y, 9)
+  y += 2
 
-  let y = MARGIN
-
-  // SECTION 2 — Header
-  try {
-    doc.setFont("helvetica", "bold")
-    doc.setFontSize(20)
-    doc.setTextColor(color[0], color[1], color[2])
-    doc.text("PulseGuard AI", MARGIN, y)
-    y += 7
-
-    doc.setFont("helvetica", "normal")
-    doc.setFontSize(10)
-    doc.setTextColor(120, 120, 130)
-    doc.text("AI-Powered Emergency Assessment Report", MARGIN, y)
-    y += 6
-
-    doc.setFontSize(8)
-    doc.setTextColor(150, 150, 160)
-    doc.text(`Assessment ID: ${data.assessmentId}`, MARGIN, y)
-    y += 4
-    doc.text(`Assessment Time: ${data.timestamp}`, MARGIN, y)
-    y += 4
-    doc.text(`Report Generated: ${new Date().toLocaleString()}`, MARGIN, y)
-    y += 8
-
-    doc.setDrawColor(color[0], color[1], color[2])
-    doc.setLineWidth(0.8)
-    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y)
-    y += 10
-
-    console.log("SECTION 2 PASS: Header")
-  } catch (err) {
-    throw new Error("FAILED: Header section - " + String(err))
-  }
-
-  // SECTION 3 — Severity banner
-  try {
-    doc.setFillColor(color[0], color[1], color[2])
-    doc.setDrawColor(color[0], color[1], color[2])
-    doc.roundedRect(MARGIN, y, CONTENT_WIDTH, 22, 3, 3, "FILL")
-    doc.setTextColor(255, 255, 255)
-    doc.setFontSize(16)
-    doc.setFont("helvetica", "bold")
-    doc.text(`${sevContent.label.toUpperCase()} SEVERITY  (${sevNum}/4)`, MARGIN + 8, y + 10)
+  // Overall Assessment
+  if (data.overallAssessment) {
+    y = writeLine(doc, "Assessment Summary", y, 11)
     doc.setFontSize(9)
-    doc.setFont("helvetica", "normal")
-    doc.text(sevContent.description, MARGIN + 8, y + 17)
-    y += 30
-    console.log("SECTION 3 PASS: Severity banner")
-  } catch (err) {
-    throw new Error("FAILED: Severity section - " + String(err))
+    const lines = doc.splitTextToSize(data.overallAssessment, 175)
+    for (const l of lines) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.text(l, 15, y)
+      y += 4.5
+    }
+    y += 2
   }
 
-  // SECTION 4 — AI Summary
-  try {
-    if (data.overallAssessment) {
-      y = drawSectionTitle(doc, "Assessment Summary", y)
-      doc.setFont("helvetica", "normal")
-      doc.setFontSize(FONT_SIZE)
-      doc.setTextColor(80, 80, 90)
-      y = wrapText(doc, data.overallAssessment, MARGIN, y, CONTENT_WIDTH, 5.5)
-      y += 4
+  // Immediate Concerns
+  y = writeMulti(doc, "Immediate Concerns", data.immediateConcerns, y)
+
+  // Recommended Actions
+  if (data.recommendedActions && data.recommendedActions.length > 0) {
+    y = writeLine(doc, "Recommended Actions", y, 11)
+    for (let i = 0; i < data.recommendedActions.length; i++) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      const lines = doc.splitTextToSize((i + 1) + ". " + data.recommendedActions[i], 175)
+      for (const l of lines) {
+        if (y > 260) { doc.addPage(); y = 20 }
+        doc.text(l, 20, y)
+        y += 4.5
+      }
     }
-    if (data.immediateConcerns && data.immediateConcerns.length > 0) {
-      y = drawSectionTitle(doc, "Immediate Concerns", y)
-      y = drawBulletList(doc, data.immediateConcerns, y, CONTENT_WIDTH)
-      y += 4
-    }
-    if (data.recommendedActions && data.recommendedActions.length > 0) {
-      y = drawSectionTitle(doc, "Recommended Actions", y)
-      y = drawNumberedList(doc, data.recommendedActions, y, CONTENT_WIDTH)
-      y += 4
-    }
-    if (data.possibleRisks && data.possibleRisks.length > 0) {
-      y = drawSectionTitle(doc, "Possible Risks", y)
-      y = drawBulletList(doc, data.possibleRisks, y, CONTENT_WIDTH)
-      y += 4
-    }
-    if (data.informationNeeded && data.informationNeeded.length > 0) {
-      y = drawSectionTitle(doc, "Information Needed", y)
-      y = drawBulletList(doc, data.informationNeeded, y, CONTENT_WIDTH)
-      y += 4
-    }
-    y = drawSectionTitle(doc, "Emergency Timeline", y)
-    const timelineSteps = [
-      "Assessment Submitted \u2014 Patient data and incident details received",
-      "Rule Engine \u2014 Medical rules evaluated for cardiac, stroke, and trauma indicators",
-      "AI Analysis \u2014 Cross-referenced symptoms and vital signs against medical patterns",
-      "Severity Generated \u2014 Multi-factor severity level determined from all inputs",
-      "Recommendations Ready \u2014 Actionable guidance prepared based on severity assessment",
-      "Result Delivered \u2014 Complete assessment report with findings and next steps",
+    y += 2
+  }
+
+  // Possible Risks
+  y = writeMulti(doc, "Possible Risks", data.possibleRisks, y)
+
+  // Information Needed
+  y = writeMulti(doc, "Information Needed", data.informationNeeded, y)
+
+  // Timeline
+  y = writeLine(doc, "Emergency Timeline", y, 11)
+  const timeline = [
+    "Assessment Submitted",
+    "Rule Engine Evaluation",
+    "AI Analysis",
+    "Severity Generated",
+    "Recommendations Ready",
+    "Result Delivered",
+  ]
+  for (const t of timeline) {
+    if (y > 260) { doc.addPage(); y = 20 }
+    doc.setFontSize(9)
+    doc.text("\u2022 " + t, 20, y); y += 4.5
+  }
+  y += 2
+
+  // Assessment Details
+  const ad = data.assessmentData
+  if (ad) {
+    y = writeLine(doc, "Assessment Details", y, 11)
+
+    // Incident
+    y = writeLine(doc, "Incident", y, 10)
+    const inc = [
+      "Type: " + (ad.incident.incident_type || "Not specified"),
+      "Description: " + (ad.incident.description || "Not provided"),
+      "Time Since: " + (ad.incident.time_since_incident != null ? ad.incident.time_since_incident + " min" : "Unknown"),
+      "Location: " + (ad.incident.location_type || "Not specified"),
     ]
-    y = drawBulletList(doc, timelineSteps, y, CONTENT_WIDTH)
-    y += 4
-    console.log("SECTION 4 PASS: AI Summary and lists")
-  } catch (err) {
-    throw new Error("FAILED: Summary section - " + String(err))
-  }
+    for (const i of inc) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  " + i, 15, y); y += 4.5
+    }
+    y += 1
 
-  // SECTION 5 — Assessment Details
-  try {
-    y = drawSectionTitle(doc, "Assessment Details", y)
+    // Patient
+    y = writeLine(doc, "Patient", y, 10)
+    const pat = [
+      "Age: " + (ad.patient.age != null ? String(ad.patient.age) : "Not provided"),
+      "Gender: " + (ad.patient.gender || "Not specified"),
+      "Conditions: " + (ad.patient.known_conditions?.length ? ad.patient.known_conditions.join(", ") : "None reported"),
+      "Allergies: " + (ad.patient.allergies?.length ? ad.patient.allergies.join(", ") : "None reported"),
+      "Pregnant: " + (ad.patient.pregnant === null ? "Unknown" : ad.patient.pregnant === "yes" ? "Yes" : "No"),
+    ]
+    for (const p of pat) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  " + p, 15, y); y += 4.5
+    }
+    y += 1
 
-    const ad = data.assessmentData
-    if (ad) {
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Incident", MARGIN, y)
-        y += 6
-
-        y = drawFieldRow(doc, "Type:", ad.incident.incident_type || "Not specified", y)
-        y = drawFieldRow(doc, "Description:", ad.incident.description || "Not provided", y)
-        y = drawFieldRow(doc, "Time Since:", ad.incident.time_since_incident ? `${ad.incident.time_since_incident} min` : "Unknown", y)
-        y = drawFieldRow(doc, "Location:", ad.incident.location_type || "Not specified", y)
-        y += 4
-        console.log("SECTION 5a PASS: Incident")
-      } catch (err) {
-        throw new Error("FAILED: Incident section - " + String(err))
+    // Symptoms
+    y = writeLine(doc, "Symptoms", y, 10)
+    const symptomLabels: Record<string, string> = {
+      chest_pain: "Chest Pain", breathing_difficulty: "Breathing Difficulty", unconscious: "Unconscious",
+      severe_bleeding: "Severe Bleeding", seizure: "Seizure", fever: "Fever",
+      dizziness: "Dizziness", swelling: "Swelling", face_drooping: "Face Drooping",
+      arm_weakness: "Arm Weakness", speech_difficulty: "Speech Difficulty", confusion: "Confusion",
+      vision_loss: "Vision Loss", loss_of_balance: "Loss of Balance",
+    }
+    const activeSymptoms = Object.entries(symptomLabels)
+      .filter(([key]) => ad.symptoms[key as keyof typeof ad.symptoms])
+      .map(([, label]) => label)
+    if (activeSymptoms.length > 0) {
+      for (const s of activeSymptoms) {
+        if (y > 260) { doc.addPage(); y = 20 }
+        doc.setFontSize(9)
+        doc.text("  \u2022 " + s, 15, y); y += 4.5
       }
+    } else {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  None reported", 15, y); y += 4.5
+    }
+    if (ad.symptoms.pain_level != null) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  Pain Level: " + ad.symptoms.pain_level + "/10", 15, y); y += 4.5
+    }
+    y += 1
 
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Patient", MARGIN, y)
-        y += 6
-
-        y = drawFieldRow(doc, "Age:", ad.patient.age != null ? String(ad.patient.age) : "Not provided", y)
-        y = drawFieldRow(doc, "Gender:", ad.patient.gender || "Not specified", y)
-        y = drawFieldRow(doc, "Conditions:", ad.patient.known_conditions?.length ? ad.patient.known_conditions.join(", ") : "None reported", y)
-        y = drawFieldRow(doc, "Allergies:", ad.patient.allergies?.length ? ad.patient.allergies.join(", ") : "None reported", y)
-        const pregnantText = ad.patient.pregnant === null ? "Unknown" : ad.patient.pregnant === "yes" ? "Yes" : "No"
-        y = drawFieldRow(doc, "Pregnant:", pregnantText, y)
-        y += 4
-        console.log("SECTION 5b PASS: Patient")
-      } catch (err) {
-        throw new Error("FAILED: Patient section - " + String(err))
-      }
-
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Symptoms", MARGIN, y)
-        y += 6
-
-        const symptomLabels: Record<string, string> = {
-          chest_pain: "Chest Pain", breathing_difficulty: "Breathing Difficulty", unconscious: "Unconscious",
-          severe_bleeding: "Severe Bleeding", seizure: "Seizure", fever: "Fever",
-          dizziness: "Dizziness", swelling: "Swelling", face_drooping: "Face Drooping",
-          arm_weakness: "Arm Weakness", speech_difficulty: "Speech Difficulty", confusion: "Confusion",
-          vision_loss: "Vision Loss", loss_of_balance: "Loss of Balance",
-        }
-        const activeSymptoms = Object.entries(symptomLabels)
-          .filter(([key]) => ad.symptoms[key as keyof typeof ad.symptoms])
-          .map(([, label]) => label)
-        if (activeSymptoms.length > 0) {
-          for (const s of activeSymptoms) {
-            y = checkPageBreak(doc, y)
-            doc.setFont("helvetica", "normal")
-            doc.setFontSize(FONT_SIZE)
-            doc.setTextColor(80, 80, 90)
-            doc.text("\u2022 " + s, MARGIN, y)
-            y += 5
-          }
-        } else {
-          y = checkPageBreak(doc, y)
-          doc.setFont("helvetica", "normal")
-          doc.setFontSize(FONT_SIZE)
-          doc.setTextColor(150, 150, 160)
-          doc.text("None reported", MARGIN, y)
-          y += 6
-        }
-        if (ad.symptoms.pain_level != null) {
-          y = drawFieldRow(doc, "Pain Level:", `${ad.symptoms.pain_level}/10`, y)
-        }
-        y += 4
-        console.log("SECTION 5c PASS: Symptoms")
-      } catch (err) {
-        throw new Error("FAILED: Symptoms section - " + String(err))
-      }
-
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Vital Signs", MARGIN, y)
-        y += 6
-
-        const vitals = ad.vitals
-        let hasVitals = false
-        if (vitals.heart_rate != null) { y = drawFieldRow(doc, "Heart Rate:", `${vitals.heart_rate} bpm`, y); hasVitals = true }
-        if (vitals.systolic_bp != null && vitals.diastolic_bp != null) { y = drawFieldRow(doc, "Blood Pressure:", `${vitals.systolic_bp}/${vitals.diastolic_bp} mmHg`, y); hasVitals = true }
-        if (vitals.oxygen_saturation != null) { y = drawFieldRow(doc, "SpO2:", `${vitals.oxygen_saturation}%`, y); hasVitals = true }
-        if (vitals.temperature != null) { y = drawFieldRow(doc, "Temperature:", `${vitals.temperature}\u00B0C`, y); hasVitals = true }
-        if (!hasVitals) {
-          y = checkPageBreak(doc, y)
-          doc.setFont("helvetica", "normal")
-          doc.setFontSize(FONT_SIZE)
-          doc.setTextColor(150, 150, 160)
-          doc.text("None reported", MARGIN, y)
-          y += 6
-        }
-        y += 4
-        console.log("SECTION 5d PASS: Vitals")
-      } catch (err) {
-        throw new Error("FAILED: Vitals section - " + String(err))
-      }
-
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Environmental Hazards", MARGIN, y)
-        y += 6
-
-        const hazardLabels: Record<string, string> = {
-          fire_present: "Fire", gas_leak: "Gas Leak", electrical_hazard: "Electrical Hazard",
-          water_hazard: "Water Hazard", traffic_hazard: "Traffic Hazard",
-          chemical_exposure: "Chemical Exposure", unsafe_structure: "Unsafe Structure",
-        }
-        const hazards = Object.entries(hazardLabels).map(([key, label]) => ({
-          label,
-          value: ad.environment[key as keyof typeof ad.environment],
-        }))
-        y = drawBoolList(doc, hazards, y)
-        y += 4
-        console.log("SECTION 5e PASS: Environment")
-      } catch (err) {
-        throw new Error("FAILED: Environment section - " + String(err))
-      }
-
-      try {
-        doc.setFont("helvetica", "bold")
-        doc.setFontSize(10)
-        doc.setTextColor(50, 50, 60)
-        y = checkPageBreak(doc, y)
-        doc.text("Available Resources", MARGIN, y)
-        y += 6
-
-        const resourceLabels: Record<string, string> = {
-          another_adult_present: "Another Adult Present", first_aid_kit_available: "First Aid Kit",
-          aed_available: "AED Available", cpr_trained_person_present: "CPR-Trained Person",
-          vehicle_available: "Vehicle Available", phone_available: "Phone Available",
-        }
-        const resources = Object.entries(resourceLabels).map(([key, label]) => ({
-          label,
-          value: ad.resources[key as keyof typeof ad.resources],
-        }))
-        y = drawBoolList(doc, resources, y)
-        y += 4
-        console.log("SECTION 5f PASS: Resources")
-      } catch (err) {
-        throw new Error("FAILED: Resources section - " + String(err))
+    // Vitals
+    y = writeLine(doc, "Vital Signs", y, 10)
+    const v = ad.vitals
+    let hasVitals = false
+    const vitalsLines: string[] = []
+    if (v.heart_rate != null) { vitalsLines.push("Heart Rate: " + v.heart_rate + " bpm"); hasVitals = true }
+    if (v.systolic_bp != null && v.diastolic_bp != null) { vitalsLines.push("Blood Pressure: " + v.systolic_bp + "/" + v.diastolic_bp + " mmHg"); hasVitals = true }
+    if (v.oxygen_saturation != null) { vitalsLines.push("SpO2: " + v.oxygen_saturation + "%"); hasVitals = true }
+    if (v.temperature != null) { vitalsLines.push("Temperature: " + v.temperature + "\u00B0C"); hasVitals = true }
+    if (!hasVitals) {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  None reported", 15, y); y += 4.5
+    } else {
+      for (const vl of vitalsLines) {
+        if (y > 260) { doc.addPage(); y = 20 }
+        doc.setFontSize(9)
+        doc.text("  " + vl, 15, y); y += 4.5
       }
     }
-    console.log("SECTION 5 PASS: Assessment Details")
-  } catch (err) {
-    throw new Error("FAILED: Assessment Details section - " + String(err))
-  }
+    y += 1
 
-  // SECTION 6 — Disclaimer and footers
-  try {
-    y = checkPageBreak(doc, y, 20)
-    if (y + 30 > PAGE_HEIGHT - 25) {
-      addFooter(doc, doc.getNumberOfPages())
-      doc.addPage()
-      y = MARGIN
+    // Environment
+    y = writeLine(doc, "Environmental Hazards", y, 10)
+    const envItems = [
+      { label: "Fire", value: ad.environment.fire_present },
+      { label: "Gas Leak", value: ad.environment.gas_leak },
+      { label: "Electrical Hazard", value: ad.environment.electrical_hazard },
+      { label: "Water Hazard", value: ad.environment.water_hazard },
+      { label: "Traffic Hazard", value: ad.environment.traffic_hazard },
+      { label: "Chemical Exposure", value: ad.environment.chemical_exposure },
+      { label: "Unsafe Structure", value: ad.environment.unsafe_structure },
+    ]
+    const activeEnvs = envItems.filter((e) => e.value).map((e) => e.label)
+    if (activeEnvs.length > 0) {
+      for (const e of activeEnvs) {
+        if (y > 260) { doc.addPage(); y = 20 }
+        doc.setFontSize(9)
+        doc.text("  \u2022 " + e, 15, y); y += 4.5
+      }
+    } else {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  None reported", 15, y); y += 4.5
     }
+    y += 1
 
-    doc.setDrawColor(200, 200, 210)
-    doc.setLineWidth(0.3)
-    doc.line(MARGIN, y, PAGE_WIDTH - MARGIN, y)
-    y += 6
-
-    doc.setFont("helvetica", "italic")
-    doc.setFontSize(7.5)
-    doc.setTextColor(160, 160, 170)
-    const disclaimer = "This report is AI-assisted emergency guidance only and is not a medical diagnosis. Always seek professional medical care. PulseGuard AI provides decision support and does not replace clinical judgment, emergency medical services, or professional healthcare consultation."
-    y = wrapText(doc, disclaimer, MARGIN, y, CONTENT_WIDTH, 4)
-
-    addFooter(doc, 1)
-
-    const totalPages = doc.getNumberOfPages()
-    for (let i = 1; i <= totalPages; i++) {
-      doc.setPage(i)
-      addFooter(doc, i)
+    // Resources
+    y = writeLine(doc, "Available Resources", y, 10)
+    const resItems = [
+      { label: "Another Adult Present", value: ad.resources.another_adult_present },
+      { label: "First Aid Kit", value: ad.resources.first_aid_kit_available },
+      { label: "AED Available", value: ad.resources.aed_available },
+      { label: "CPR-Trained Person", value: ad.resources.cpr_trained_person_present },
+      { label: "Vehicle Available", value: ad.resources.vehicle_available },
+      { label: "Phone Available", value: ad.resources.phone_available },
+    ]
+    const activeRes = resItems.filter((r) => r.value).map((r) => r.label)
+    if (activeRes.length > 0) {
+      for (const r of activeRes) {
+        if (y > 260) { doc.addPage(); y = 20 }
+        doc.setFontSize(9)
+        doc.text("  \u2022 " + r, 15, y); y += 4.5
+      }
+    } else {
+      if (y > 260) { doc.addPage(); y = 20 }
+      doc.setFontSize(9)
+      doc.text("  None reported", 15, y); y += 4.5
     }
-    console.log("SECTION 6 PASS: Disclaimer and footers")
-  } catch (err) {
-    throw new Error("FAILED: Disclaimer section - " + String(err))
+    y += 1
   }
 
-  // SECTION 7 — Save PDF
-  try {
-    console.log("STEP 5: PDF generation complete, calling doc.save()")
-    doc.save(`PulseGuard_AI_Report_${data.assessmentId}.pdf`)
-    console.log("STEP 6: doc.save() completed")
-    console.log("SECTION 7 PASS: PDF saved")
-  } catch (err) {
-    throw new Error("FAILED: Save PDF section - " + String(err))
+  // Disclaimer
+  y += 2
+  if (y > 250) { doc.addPage(); y = 20 }
+  doc.setDrawColor(180, 180, 180)
+  doc.line(15, y, 195, y); y += 5
+  doc.setFontSize(7)
+  doc.setTextColor(150, 150, 150)
+  const disc = "This report is AI-assisted emergency guidance only and is not a medical diagnosis. Always seek professional medical care."
+  const discLines = doc.splitTextToSize(disc, 180)
+  for (const l of discLines) {
+    doc.text(l, 15, y); y += 3.5
   }
+
+  doc.save("PulseGuard_AI_Report_" + data.assessmentId + ".pdf")
 }
