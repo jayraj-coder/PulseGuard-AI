@@ -1,5 +1,7 @@
 import { useState, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
+import { Button } from "@/components/ui/button"
+import { Clock } from "lucide-react"
 
 const phases = [
   { text: "AI is analyzing assessment data...", duration: 800 },
@@ -12,9 +14,12 @@ const phases = [
 interface ProcessingScreenProps {
   onComplete: () => void
   minDuration?: number
+  showTimeout?: boolean
+  onRetry?: () => void
+  onCancel?: () => void
 }
 
-export function ProcessingScreen({ onComplete, minDuration = 3000 }: ProcessingScreenProps) {
+export function ProcessingScreen({ onComplete, minDuration = 3000, showTimeout, onRetry, onCancel }: ProcessingScreenProps) {
   const [phaseIndex, setPhaseIndex] = useState(0)
   const [progress, setProgress] = useState(0)
   const [done, setDone] = useState(false)
@@ -55,6 +60,45 @@ export function ProcessingScreen({ onComplete, minDuration = 3000 }: ProcessingS
     raf = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(raf)
   }, [minDuration])
+
+  if (showTimeout) {
+    return (
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.4 }}
+        className="mx-auto flex max-w-md flex-col items-center justify-center py-16 text-center"
+      >
+        <div className="relative mb-8 flex size-24 items-center justify-center">
+          <motion.div
+            className="absolute inset-0 rounded-full border border-amber-500/20"
+            animate={{ scale: [1, 1.3, 1], opacity: [0.2, 0.05, 0.2] }}
+            transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <div className="flex size-16 items-center justify-center rounded-full bg-amber-500/10">
+            <Clock className="size-8 text-amber-500" />
+          </div>
+        </div>
+
+        <p className="mb-2 text-lg font-semibold text-foreground">
+          Assessment taking longer than expected
+        </p>
+        <p className="mb-8 text-sm text-muted-foreground">
+          Your assessment is taking longer than expected.<br />
+          Please continue waiting or retry.
+        </p>
+
+        <div className="flex gap-3">
+          <Button onClick={onRetry} variant="default">
+            Retry Assessment
+          </Button>
+          <Button onClick={onCancel} variant="ghost">
+            Cancel
+          </Button>
+        </div>
+      </motion.div>
+    )
+  }
 
   return (
     <motion.div

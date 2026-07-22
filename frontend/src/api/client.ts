@@ -11,13 +11,19 @@ interface RequestOptions {
 export class APIError extends Error {
   status: number
   data: unknown
+  isTimeout: boolean
 
-  constructor(message: string, status: number, data?: unknown) {
+  constructor(message: string, status: number, data?: unknown, isTimeout = false) {
     super(message)
     this.name = "APIError"
     this.status = status
     this.data = data
+    this.isTimeout = isTimeout
   }
+}
+
+export function isTimeoutError(err: unknown): boolean {
+  return err instanceof APIError && err.isTimeout === true
 }
 
 function buildUrl(
@@ -90,7 +96,7 @@ export async function apiRequest<T>(
   } catch (err) {
     if (err instanceof APIError) throw err
     if (err instanceof DOMException && err.name === "AbortError") {
-      throw new APIError("Request timed out. Please check your connection and try again.", 0)
+      throw new APIError("Request timed out. Please check your connection and try again.", 0, undefined, true)
     }
     throw new APIError(
       err instanceof Error ? err.message : "An unexpected error occurred",

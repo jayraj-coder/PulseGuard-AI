@@ -8,7 +8,7 @@ import { Card } from "@/components/ui/card"
 import { config } from "@/config"
 import { useMutation } from "@tanstack/react-query"
 import { submitAssessment } from "@/api/endpoints/assessment"
-import { APIError } from "@/api/client"
+import { APIError, isTimeoutError } from "@/api/client"
 import { toast } from "sonner"
 import { StepIndicator } from "./components/step-indicator"
 import { WelcomeStep } from "./components/welcome-step"
@@ -126,6 +126,7 @@ export function AssessmentWizard() {
   const [stepIndex, setStepIndex] = useState(0)
   const [direction, setDirection] = useState(1)
   const [processing, setProcessing] = useState(false)
+  const [showTimeout, setShowTimeout] = useState(false)
 
   const form = useForm<AssessmentFormData>({
     defaultValues,
@@ -224,6 +225,60 @@ export function AssessmentWizard() {
     },
   })
 
+  const submitData = useCallback((formData: AssessmentFormData) => {
+    if (mutation.isPending) return
+    setShowTimeout(false)
+    mutation.mutate(formData, {
+      onSuccess: (response: unknown) => {
+        submitErrorRef.current = null
+        localStorage.removeItem(STORAGE_KEY)
+        const resp = response as { data?: AssessmentResponseData }
+        const d = resp?.data
+        navigate(config.routes.results, {
+          state: {
+            severity: d?.severity ?? null,
+            overallAssessment: d?.overall_assessment ?? null,
+            immediateConcerns: d?.immediate_concerns ?? null,
+            recommendedActions: d?.recommended_actions ?? null,
+            possibleRisks: d?.possible_risks ?? null,
+            informationNeeded: d?.information_needed ?? null,
+            assessmentData: getValues(),
+            timestamp: new Date().toISOString(),
+          },
+        })
+      },
+      onError: (err: Error) => {
+        if (isTimeoutError(err)) {
+          setShowTimeout(true)
+          return
+        }
+        const isValidation = err instanceof APIError && err.status === 422
+        const isNetwork = err instanceof APIError && err.status === 0
+        const message = isValidation
+          ? "Some fields need correction. Please review your assessment."
+          : isNetwork
+          ? "Unable to reach the assessment server. Please check your connection and try again."
+          : err.message || "Assessment failed. Please try again."
+        submitErrorRef.current = message
+        toast.error(message)
+        console.error("[Assessment Submit Error]", err)
+        if (isValidation) {
+          setStepIndex(1)
+        }
+        setProcessing(false)
+      },
+    })
+  }, [mutation, navigate, getValues])
+
+  const handleRetry = useCallback(() => {
+    submitData(getValues())
+  }, [submitData, getValues])
+
+  const handleCancel = useCallback(() => {
+    setShowTimeout(false)
+    setProcessing(false)
+  }, [])
+
   const currentStep = started ? steps[stepIndex]?.id : "welcome"
   const isFormStep = formSteps.includes(currentStep)
 
@@ -232,43 +287,7 @@ export function AssessmentWizard() {
     if (currentStep === "review") {
       submitErrorRef.current = null
       setProcessing(true)
-      const data = getValues()
-      mutation.mutate(data, {
-        onSuccess: (response: unknown) => {
-          submitErrorRef.current = null
-          localStorage.removeItem(STORAGE_KEY)
-          const resp = response as { data?: AssessmentResponseData }
-          const d = resp?.data
-          navigate(config.routes.results, {
-            state: {
-              severity: d?.severity ?? null,
-              overallAssessment: d?.overall_assessment ?? null,
-              immediateConcerns: d?.immediate_concerns ?? null,
-              recommendedActions: d?.recommended_actions ?? null,
-              possibleRisks: d?.possible_risks ?? null,
-              informationNeeded: d?.information_needed ?? null,
-              assessmentData: getValues(),
-              timestamp: new Date().toISOString(),
-            },
-          })
-        },
-        onError: (err: Error) => {
-          const isValidation = err instanceof APIError && err.status === 422
-          const isNetwork = err instanceof APIError && err.status === 0
-          const message = isValidation
-            ? "Some fields need correction. Please review your assessment."
-            : isNetwork
-            ? "Unable to reach the assessment server. Please check your connection and try again."
-            : err.message || "Assessment failed. Please try again."
-          submitErrorRef.current = message
-          toast.error(message)
-          console.error("[Assessment Submit Error]", err)
-          if (isValidation) {
-            setStepIndex(1)
-          }
-          setProcessing(false)
-        },
-      })
+      submitData(getValues())
       return
     }
     if (isFormStep) {
@@ -282,7 +301,7 @@ export function AssessmentWizard() {
       return
     }
     setStepIndex((i) => Math.min(i + 1, steps.length - 1))
-  }, [currentStep, isFormStep, getValues, mutation, navigate])
+  }, [currentStep, isFormStep, getValues, submitData])
 
   const goBack = useCallback(() => {
     setDirection(-1)
@@ -306,7 +325,14 @@ export function AssessmentWizard() {
     }
 
     if (processing) {
-      return <ProcessingScreen onComplete={() => {}} />
+      return (
+        <ProcessingScreen
+          onComplete={() => {}}
+          showTimeout={showTimeout}
+          onRetry={handleRetry}
+          onCancel={handleCancel}
+        />
+      )
     }
 
     const data = getValues()
