@@ -1,6 +1,46 @@
-# PulseGuard AI
+# 🚑 PulseGuard AI
+
+## AI-Powered Emergency Decision Support Platform
 
 AI-assisted emergency assessment platform combining deterministic medical rules with optional AI explanations.
+
+Built for **NxtWave Idea2Impact Hackathon 2026**.
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI" />
+  <img src="https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="TailwindCSS" />
+  <img src="https://img.shields.io/badge/OpenRouter-8B5CF6?style=for-the-badge&logo=openai&logoColor=white" alt="OpenRouter" />
+  <img src="https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white" alt="Vercel" />
+  <img src="https://img.shields.io/badge/Render-46E3B7?style=for-the-badge&logo=render&logoColor=white" alt="Render" />
+  <img src="https://img.shields.io/badge/Hackathon-FF6B35?style=for-the-badge&logo=hackthebox&logoColor=white" alt="Hackathon" />
+</p>
+
+---
+
+### 🔗 Live Demo
+
+| Service | URL |
+|---|---|
+| 🌐 Frontend | [https://pulse-guard-ai-two.vercel.app/](https://pulse-guard-ai-two.vercel.app/) |
+| ⚙️ Backend API | [https://pulseguard-ai-731r.onrender.com](https://pulseguard-ai-731r.onrender.com) |
+| 📦 GitHub | [https://github.com/jayraj-coder/PulseGuard-AI](https://github.com/jayraj-coder/PulseGuard-AI) |
+
+---
+
+### 📊 Project Status
+
+| Status | Area |
+|---|---|
+| ✅ | Frontend deployed on Vercel |
+| ✅ | Backend deployed on Render |
+| ✅ | OpenRouter AI integration |
+| ✅ | Deterministic rule engine |
+| ✅ | PDF report generation |
+| ✅ | Mobile-responsive UI |
+| ✅ | Dark theme with premium animations |
 
 > **Disclaimer**: Not a medical diagnosis tool. Built for a hackathon — not for real medical decisions.
 
