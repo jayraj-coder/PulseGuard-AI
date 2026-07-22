@@ -44,7 +44,8 @@ export function DownloadReport({
         timestamp,
       })
       toast.success("Report downloaded successfully.")
-    } catch {
+    } catch (err) {
+      console.error("PDF Generation Error:", err)
       toast.error("Unable to generate report.")
     }
   }, [severity, overallAssessment, immediateConcerns, recommendedActions, possibleRisks, informationNeeded, assessmentData, assessmentId, timestamp])
