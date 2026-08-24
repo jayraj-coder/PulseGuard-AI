@@ -43,7 +43,14 @@ origins = [
 
 # Add production frontend URL if configured (set via PRODUCTION_FRONTEND_URL env var)
 if settings.PRODUCTION_FRONTEND_URL:
-    origins.append(settings.PRODUCTION_FRONTEND_URL)
+    production_origin = settings.PRODUCTION_FRONTEND_URL.rstrip("/")
+    origins.append(production_origin)
+    logger.info(f"CORS: Added production origin {production_origin}")
+else:
+    logger.warning(
+        "CORS: PRODUCTION_FRONTEND_URL is not set. "
+        "Production frontend requests will be blocked by CORS."
+    )
 
 app.add_middleware(
     CORSMiddleware,
